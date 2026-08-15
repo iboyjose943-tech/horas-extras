@@ -222,7 +222,7 @@ function actualizarStats() {
   const extMes = delMes.reduce((a, r) => a + (r.extras || 0), 0);
   const promedio = delMes.length ? extMes / delMes.length : 0;
 
-  const [v, mo] = mesRef.split('-');
+  const [y, mo] = mesRef.split('-');
   document.getElementById('s-total').textContent = delMes.length;
   document.getElementById('s-mes').textContent ='Q${extMes.toFixed(2)}';
   document.getElementById('s-mes-label').textContent = '${MESES_NOM[+mo - 1]} ${y}';
