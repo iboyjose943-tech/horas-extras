@@ -215,7 +215,7 @@ function renderTabla() {
 
 function actualizarStats() {
   const filtro = document.getElementById('filtroMes').value;
-  const ahora = fechaLocalHoy()-slice(0, 7);
+  const ahora = fechaLocalHoy().slice(0, 7);
   const mesRef = filtro || ahora;
 
   const delMes = registros.filter(r => r.fecha.startsWith(mesRef));
