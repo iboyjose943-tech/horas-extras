@@ -1,4 +1,4 @@
-// ============ AUTENTICACIÓN Y ROLES ============
+// AUTENTICACIÓN Y ROLES
 let currentUser = null;
 let esAdmin = false;
 
@@ -52,7 +52,7 @@ function calcularTotales(ds, dd, ns, nd, ms, md) {
   return { horasSimples, horasDobles, extras, total };
 }
 
-// ============ CARGA INICIAL: SESIÓN, ROL Y REGISTROS EN TIEMPO REAL ============
+// ARGA INICIAL: SESIÓN, ROL Y REGISTROS EN TIEMPO REAL
 document.addEventListener('DOMContentLoaded', () => {
   auth.onAuthStateChanged(async (user) => {
     if (!user) { window.location.href = 'login.html'; return; }
@@ -141,7 +141,7 @@ function escucharRegistros() {
   });
 }
 
-// ============ GUARDAR / ELIMINAR EN FIRESTORE ============
+// GUARDAR / ELIMINAR EN FIRESTORE 
 async function guardarRegistroFirestore(uid, registro) {
   const id = `${uid}_${registro.fecha}`;
   await db.collection('registros').doc(id).set({ ...registro, uid });
@@ -152,7 +152,7 @@ async function eliminarRegistroFirestore(uid, fecha) {
   await db.collection('registros').doc(id).delete();
 }
 
-// ============ UI: TABLA, FILTROS, ESTADÍSTICAS ============
+//  UI: TABLA, FILTROS, ESTADÍSTICAS 
 function actualizarFiltroMeses() {
   const sel    = document.getElementById('filtroMes');
   const actual = sel.value;
@@ -215,20 +215,20 @@ function renderTabla() {
 
 function actualizarStats() {
   const filtro = document.getElementById('filtroMes').value;
-  const ahora  = fechaLocalHoy().slice(0, 7);
+  const ahora = fechaLocalHoy()-slice(0, 7);
   const mesRef = filtro || ahora;
 
-  const delMes   = registros.filter(r => r.fecha.startsWith(mesRef));
-  const extMes   = delMes.reduce((a, r) => a + (r.extras || 0), 0);
-  const extAcum  = registros.reduce((a, r) => a + (r.extras || 0), 0);
+  const delMes = registros.filter(r => r.fecha.startsWith(mesRef));
+  const extMes = delMes.reduce((a, r) => a + (r.extras || 0), 0);
   const promedio = delMes.length ? extMes / delMes.length : 0;
 
-  const [y, mo] = mesRef.split('-');
-  document.getElementById('s-total').textContent     = registros.length;
-  document.getElementById('s-mes').textContent       = `Q${extMes.toFixed(2)}`;
-  document.getElementById('s-mes-label').textContent = `${MESES_NOM[+mo - 1]} ${y}`;
-  document.getElementById('s-prom').textContent      = `Q${promedio.toFixed(2)}`;
-  document.getElementById('s-acum').textContent      = `Q${extAcum.toFixed(2)}`;
+  const [v, mo] = mesRef.split('-');
+  document.getElementById('s-total').textContent = delMes.length;
+  document.getElementById('s-mes').textContent ='Q${extMes.toFixed(2)}';
+  document.getElementById('s-mes-label').textContent = '${MESES_NOM[+mo - 1]} ${y}';
+  document.getElementById('s-prom').textContent = 'Q${promedio.toFixed(2)}';
+  document.getElementById('s-acum').textContent = 'Q${extMes.toFixed(2)}';
+  document.getElementById('s-acum-label').textContent = '${MESES_NOM[+mo - 1]} ${y}';
 }
 
 async function eliminar(uid, fecha) {
@@ -247,7 +247,7 @@ function limpiarFiltro() {
   actualizarStats();
 }
 
-// ============ CALCULADORA RÁPIDA (HOY) ============
+// CALCULADORA RÁPIDA (HOY)
 async function calcularPlanilla() {
   const ds = Number(document.getElementById('ds').value) || 0;
   const dd = Number(document.getElementById('dd').value) || 0;
@@ -313,7 +313,7 @@ async function calcularPlanilla() {
   `;
 }
 
-// ============ AGREGAR / EDITAR REGISTRO DE CUALQUIER FECHA ============
+// AGREGAR / EDITAR REGISTRO DE CUALQUIER FECHA
 function toggleAnterior() {
   const contenido = document.getElementById('contenidoAnterior');
   const icono = document.getElementById('iconoAnterior');
@@ -406,7 +406,7 @@ function cancelarEdicion() {
   document.getElementById('btnCancelarEdicion').style.display = 'none';
 }
 
-// ============ EXPORTAR EXCEL (todos los registros visibles) ============
+// EXPORTAR EXCEL (todos los registros visibles)
 async function exportarExcel() {
   if (registros.length === 0) { toast('No hay registros para exportar.', 'err'); return; }
 
@@ -436,7 +436,7 @@ function toast(msg, tipo) {
   setTimeout(() => t.className = '', 3000);
 }
 
-// ============ PANEL DE ADMINISTRADOR ============
+//PANEL DE ADMINISTRADOR
 
 function renderPanelAdmin() {
   if (!esAdmin) return;
@@ -545,7 +545,7 @@ async function crearUsuarioAdmin() {
   }
 }
 
-// ============ GENERAR EXPEDIENTE INDIVIDUAL (EXCEL) ============
+// GENERAR EXPEDIENTE INDIVIDUAL (EXCEL)
 function generarExpedienteUsuario() {
   if (!esAdmin) return;
 
@@ -565,7 +565,7 @@ function generarExpedienteUsuario() {
 
   datosUsuario = [...datosUsuario].sort((a, b) => a.fecha.localeCompare(b.fecha));
 
-  // ---- Hoja "Detalle" ----
+  // Hoja "Detalle"
   const detalle = datosUsuario.map(r => ({
     Fecha: r.fecha,
     Horas_Simples: r.horasSimples || 0,
@@ -577,7 +577,7 @@ function generarExpedienteUsuario() {
     Total_Pagar:  +(r.total  || 0).toFixed(2)
   }));
 
-  // ---- Totales para "Resumen" ----
+  // Totales para "Resumen" 
   const sum = campo => datosUsuario.reduce((a, r) => a + (r[campo] || 0), 0);
   const totDS = sum('ds'), totDD = sum('dd'), totNS = sum('ns');
   const totND = sum('nd'), totMS = sum('ms'), totMD = sum('md');
