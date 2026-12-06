@@ -1,4 +1,4 @@
-// AUTENTICACIÓN Y ROLES
+// ============ AUTENTICACIÓN Y ROLES ============
 let currentUser = null;
 let esAdmin = false;
 
@@ -52,7 +52,7 @@ function calcularTotales(ds, dd, ns, nd, ms, md) {
   return { horasSimples, horasDobles, extras, total };
 }
 
-// ARGA INICIAL: SESIÓN, ROL Y REGISTROS EN TIEMPO REAL
+// ============ CARGA INICIAL: SESIÓN, ROL Y REGISTROS EN TIEMPO REAL ============
 document.addEventListener('DOMContentLoaded', () => {
   auth.onAuthStateChanged(async (user) => {
     if (!user) { window.location.href = 'login.html'; return; }
@@ -77,6 +77,7 @@ async function cargarRol() {
   const campoUsuario = document.getElementById('campoUsuarioObjetivo');
   if (campoUsuario) campoUsuario.style.display = esAdmin ? 'block' : 'none';
 
+
   // Agrega la columna "Usuario" al encabezado de la tabla si es admin
   const encabezado = document.getElementById('tr-encabezado');
   if (esAdmin && encabezado && !document.getElementById('th-usuario')) {
@@ -98,17 +99,20 @@ async function cargarUsuarios() {
     });
 
     if (esAdmin) {
+      // Solo empleados (rol "user") tienen horas; los admins no registran horas.
+      const soloEmpleados = Object.entries(usuariosMap).filter(([uid, u]) => u.rol !== 'admin');
+
       const sel = document.getElementById('usuarioObjetivo');
       if (sel) {
-        sel.innerHTML = Object.entries(usuariosMap)
-          .map(([uid, u]) => `<option value="${uid}" ${uid === currentUser.uid ? 'selected' : ''}>${u.email}</option>`)
+        sel.innerHTML = soloEmpleados
+          .map(([uid, u]) => `<option value="${uid}">${u.email}</option>`)
           .join('');
       }
 
       const selExp = document.getElementById('expedienteUsuario');
       if (selExp) {
         const actualExp = selExp.value;
-        selExp.innerHTML = Object.entries(usuariosMap)
+        selExp.innerHTML = soloEmpleados
           .map(([uid, u]) => `<option value="${uid}" ${uid === actualExp ? 'selected' : ''}>${u.email}</option>`)
           .join('');
       }
@@ -131,9 +135,14 @@ function escucharRegistros() {
   }
   query.onSnapshot(snapshot => {
     registros = snapshot.docs.map(d => d.data());
+    // Los admins no tienen horas: se ignoran registros que pertenezcan a una cuenta admin
+    if (esAdmin) {
+      registros = registros.filter(r => usuariosMap[r.uid]?.rol !== 'admin');
+    }
     registros.sort((a, b) => b.fecha.localeCompare(a.fecha));
     actualizarFiltroMeses();
     renderTabla();
+    renderHorasPorMes();
     actualizarStats();
     if (esAdmin) renderPanelAdmin();
   }, err => {
@@ -141,7 +150,7 @@ function escucharRegistros() {
   });
 }
 
-// GUARDAR / ELIMINAR EN FIRESTORE 
+// ============ GUARDAR / ELIMINAR EN FIRESTORE ============
 async function guardarRegistroFirestore(uid, registro) {
   const id = `${uid}_${registro.fecha}`;
   await db.collection('registros').doc(id).set({ ...registro, uid });
@@ -152,7 +161,7 @@ async function eliminarRegistroFirestore(uid, fecha) {
   await db.collection('registros').doc(id).delete();
 }
 
-//  UI: TABLA, FILTROS, ESTADÍSTICAS 
+// ============ UI: TABLA, FILTROS, ESTADÍSTICAS ============
 function actualizarFiltroMeses() {
   const sel    = document.getElementById('filtroMes');
   const actual = sel.value;
@@ -193,21 +202,21 @@ function renderTabla() {
 
   tbody.innerHTML = datos.map(r => `
     <tr>
-      ${esAdmin ? `<td>${usuariosMap[r.uid]?.email || r.uid}</td>` : ''}
-      <td>${r.fecha}</td>
-      <td>${r.horasSimples || 0}</td>
-      <td>${r.horasDobles  || 0}</td>
-      <td>${r.ds || 0}</td>
-      <td>${r.dd || 0}</td>
-      <td>${r.ns || 0}</td>
-      <td>${r.nd || 0}</td>
-      <td>${r.ms || 0}</td>
-      <td>${r.md || 0}</td>
-      <td>Q${Number(r.extras || 0).toFixed(2)}</td>
-      <td>Q${Number(r.total  || 0).toFixed(2)}</td>
-      <td>
-        <button class="btn-edit" onclick="editarRegistro('${r.uid}', '${r.fecha}')">✎</button>
-        <button class="btn-del" onclick="eliminar('${r.uid}', '${r.fecha}')">✕</button>
+      ${esAdmin ? `<td data-label="Usuario">${usuariosMap[r.uid]?.email || r.uid}</td>` : ''}
+      <td data-label="Fecha">${r.fecha}</td>
+      <td data-label="H. Simples">${r.horasSimples || 0}</td>
+      <td data-label="H. Dobles">${r.horasDobles  || 0}</td>
+      <td data-label="DS">${r.ds || 0}</td>
+      <td data-label="DD">${r.dd || 0}</td>
+      <td data-label="NS">${r.ns || 0}</td>
+      <td data-label="ND">${r.nd || 0}</td>
+      <td data-label="MS">${r.ms || 0}</td>
+      <td data-label="MD">${r.md || 0}</td>
+      <td data-label="Total Extras">Q${Number(r.extras || 0).toFixed(2)}</td>
+      <td data-label="Total Pagar">Q${Number(r.total  || 0).toFixed(2)}</td>
+      <td data-label="Acciones">
+        <button class="btn-edit" onclick="editarRegistro('${r.uid}', '${r.fecha}')">Editar</button>
+        <button class="btn-del" onclick="eliminar('${r.uid}', '${r.fecha}')">Eliminar</button>
       </td>
     </tr>
   `).join('');
@@ -220,16 +229,17 @@ function actualizarStats() {
 
   const delMes   = registros.filter(r => r.fecha.startsWith(mesRef));
   const extMes   = delMes.reduce((a, r) => a + (r.extras || 0), 0);
+  const extAcum  = registros.reduce((a, r) => a + (r.extras || 0), 0);
   const promedio = delMes.length ? extMes / delMes.length : 0;
 
   const [y, mo] = mesRef.split('-');
-  document.getElementById('s-total').textContent      = delMes.length;
-  document.getElementById('s-mes').textContent        = `Q${extMes.toFixed(2)}`;
-  document.getElementById('s-mes-label').textContent  = `${MESES_NOM[+mo - 1]} ${y}`;
-  document.getElementById('s-prom').textContent       = `Q${promedio.toFixed(2)}`;
-  document.getElementById('s-acum').textContent       = `Q${extMes.toFixed(2)}`;
-  document.getElementById('s-acum-label').textContent = `${MESES_NOM[+mo - 1]} ${y}`;
+  document.getElementById('s-total').textContent     = registros.length;
+  document.getElementById('s-mes').textContent       = `Q${extMes.toFixed(2)}`;
+  document.getElementById('s-mes-label').textContent = `${MESES_NOM[+mo - 1]} ${y}`;
+  document.getElementById('s-prom').textContent      = `Q${promedio.toFixed(2)}`;
+  document.getElementById('s-acum').textContent      = `Q${extAcum.toFixed(2)}`;
 }
+
 async function eliminar(uid, fecha) {
   if (!confirm(`¿Eliminar el registro del ${fecha}?`)) return;
   try {
@@ -246,73 +256,7 @@ function limpiarFiltro() {
   actualizarStats();
 }
 
-// CALCULADORA RÁPIDA (HOY)
-async function calcularPlanilla() {
-  const ds = Number(document.getElementById('ds').value) || 0;
-  const dd = Number(document.getElementById('dd').value) || 0;
-  const ns = Number(document.getElementById('ns').value) || 0;
-  const nd = Number(document.getElementById('nd').value) || 0;
-  const ms = Number(document.getElementById('ms').value) || 0;
-  const md = Number(document.getElementById('md').value) || 0;
-
-  if (ds + dd + ns + nd + ms + md === 0) {
-    toast('Ingresa al menos una hora.', 'err');
-    return;
-  }
-
-  const hoy = fechaLocalHoy();
-  const existe = registros.find(r => r.fecha === hoy && r.uid === currentUser.uid);
-
-  const dsF = (existe?.ds || 0) + ds;
-  const ddF = (existe?.dd || 0) + dd;
-  const nsF = (existe?.ns || 0) + ns;
-  const ndF = (existe?.nd || 0) + nd;
-  const msF = (existe?.ms || 0) + ms;
-  const mdF = (existe?.md || 0) + md;
-
-  const totales = calcularTotales(dsF, ddF, nsF, ndF, msF, mdF);
-  const registro = { fecha: hoy, ds: dsF, dd: ddF, ns: nsF, nd: ndF, ms: msF, md: mdF, ...totales, sueldoBase: SUELDO_BASE };
-
-  try {
-    await guardarRegistroFirestore(currentUser.uid, registro);
-    toast(existe ? 'Horas sumadas al registro de hoy ✓' : 'Registro guardado ✓', 'ok');
-  } catch (e) {
-    toast('Error al guardar: ' + e.message, 'err');
-    return;
-  }
-
-  ['ds','dd','ns','nd','ms','md'].forEach(id => document.getElementById(id).value = 0);
-
-  const totalDS = dsF * TARIFAS.ds;
-  const totalDD = ddF * TARIFAS.dd;
-  const totalNS = nsF * TARIFAS.ns;
-  const totalND = ndF * TARIFAS.nd;
-  const totalMS = msF * TARIFAS.ms;
-  const totalMD = mdF * TARIFAS.md;
-  const totalExtras = totalDS + totalDD + totalNS + totalND + totalMS + totalMD;
-  const totalPagar  = SUELDO_BASE + totalExtras;
-
-  document.getElementById('resultadoPlanilla').innerHTML = `
-    <table style="width:100%;border-collapse:collapse;margin-top:1.25rem;">
-      <thead>
-        <tr><th>Tipo</th><th>Tarifa/h</th><th>Horas (acumuladas hoy)</th><th>Total</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>DS</td><td>Q${TARIFAS.ds.toFixed(2)}</td><td>${dsF}</td><td>Q${totalDS.toFixed(2)}</td></tr>
-        <tr><td>DD</td><td>Q${TARIFAS.dd.toFixed(2)}</td><td>${ddF}</td><td>Q${totalDD.toFixed(2)}</td></tr>
-        <tr><td>NS</td><td>Q${TARIFAS.ns.toFixed(2)}</td><td>${nsF}</td><td>Q${totalNS.toFixed(2)}</td></tr>
-        <tr><td>ND</td><td>Q${TARIFAS.nd.toFixed(2)}</td><td>${ndF}</td><td>Q${totalND.toFixed(2)}</td></tr>
-        <tr><td>MS</td><td>Q${TARIFAS.ms.toFixed(2)}</td><td>${msF}</td><td>Q${totalMS.toFixed(2)}</td></tr>
-        <tr><td>MD</td><td>Q${TARIFAS.md.toFixed(2)}</td><td>${mdF}</td><td>Q${totalMD.toFixed(2)}</td></tr>
-        <tr><td colspan="3"><strong>Total Horas Extras</strong></td><td><strong>Q${totalExtras.toFixed(2)}</strong></td></tr>
-        <tr><td colspan="3"><strong>Sueldo Base</strong></td><td><strong>Q${SUELDO_BASE.toFixed(2)}</strong></td></tr>
-        <tr><td colspan="3"><strong>Total a Pagar</strong></td><td><strong style="color:#16a34a;font-size:1.1rem;">Q${totalPagar.toFixed(2)}</strong></td></tr>
-      </tbody>
-    </table>
-  `;
-}
-
-// AGREGAR / EDITAR REGISTRO DE CUALQUIER FECHA
+// ============ AGREGAR / EDITAR REGISTRO DE CUALQUIER FECHA ============
 function toggleAnterior() {
   const contenido = document.getElementById('contenidoAnterior');
   const icono = document.getElementById('iconoAnterior');
@@ -386,7 +330,7 @@ function editarRegistro(uid, fecha) {
   document.getElementById('editandoFecha').value = fecha;
   document.getElementById('editandoUid').value = uid;
 
-  document.getElementById('btnGuardarAnterior').textContent = 'Guardar Cambios';
+  document.getElementById('btnGuardarAnterior').textContent = 'Guardar cambios';
   document.getElementById('btnCancelarEdicion').style.display = 'inline-block';
 
   document.getElementById('contenidoAnterior').style.display = 'block';
@@ -401,11 +345,11 @@ function cancelarEdicion() {
   document.getElementById('editandoUid').value = '';
   document.getElementById('fechaAnterior').value = '';
   ['ds2','dd2','ns2','nd2','ms2','md2'].forEach(id => document.getElementById(id).value = 0);
-  document.getElementById('btnGuardarAnterior').textContent = 'Guardar Registro';
+  document.getElementById('btnGuardarAnterior').textContent = 'Guardar registro';
   document.getElementById('btnCancelarEdicion').style.display = 'none';
 }
 
-// EXPORTAR EXCEL (todos los registros visibles)
+// ============ EXPORTAR EXCEL (todos los registros visibles) ============
 async function exportarExcel() {
   if (registros.length === 0) { toast('No hay registros para exportar.', 'err'); return; }
 
@@ -435,12 +379,63 @@ function toast(msg, tipo) {
   setTimeout(() => t.className = '', 3000);
 }
 
-//PANEL DE ADMINISTRADOR
+// ============ PANEL DE ADMINISTRADOR ============
 
 function renderPanelAdmin() {
   if (!esAdmin) return;
   renderTablaUsuarios();
-  renderResumenUsuarios();
+}
+
+// ============ HORAS POR MES (simples y dobles) ============
+// Usuario normal: una fila por mes. Admin: una fila por empleado y mes.
+function renderHorasPorMes() {
+  const tbody = document.getElementById('tbody-horas-mes');
+  if (!tbody) return;
+
+  const th = document.getElementById('th-hm-usuario');
+  if (th) th.style.display = esAdmin ? '' : 'none';
+
+  const grupos = {};
+  registros.forEach(r => {
+    const mes = r.fecha.slice(0, 7);
+    const clave = esAdmin ? `${r.uid}|${mes}` : mes;
+    if (!grupos[clave]) grupos[clave] = { uid: r.uid, mes, simples: 0, dobles: 0, ds: 0, dd: 0, ns: 0, nd: 0, ms: 0, md: 0, extras: 0, dias: 0 };
+    grupos[clave].simples += (r.horasSimples || 0);
+    grupos[clave].dobles  += (r.horasDobles  || 0);
+    ['ds','dd','ns','nd','ms','md'].forEach(k => { grupos[clave][k] += (r[k] || 0); });
+    grupos[clave].extras  += (r.extras       || 0);
+    grupos[clave].dias    += 1;
+  });
+
+  const filas = Object.values(grupos).sort((a, b) =>
+    b.mes.localeCompare(a.mes) || (usuariosMap[a.uid]?.email || '').localeCompare(usuariosMap[b.uid]?.email || '')
+  );
+
+  const colspan = esAdmin ? 13 : 12;
+  if (filas.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">Aún no hay horas registradas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filas.map(g => {
+    const [y, mo] = g.mes.split('-');
+    return `
+      <tr>
+        ${esAdmin ? `<td data-label="Usuario">${usuariosMap[g.uid]?.email || g.uid}</td>` : ''}
+        <td data-label="Mes">${MESES_NOM[+mo - 1]} ${y}</td>
+        <td data-label="Días">${g.dias}</td>
+        <td data-label="H. Simples">${g.simples}</td>
+        <td data-label="H. Dobles">${g.dobles}</td>
+        <td data-label="Diurnas simples">${g.ds}</td>
+        <td data-label="Diurnas dobles">${g.dd}</td>
+        <td data-label="Nocturnas simples">${g.ns}</td>
+        <td data-label="Nocturnas dobles">${g.nd}</td>
+        <td data-label="Mixtas simples">${g.ms}</td>
+        <td data-label="Mixtas dobles">${g.md}</td>
+        <td data-label="Total Horas"><strong>${g.simples + g.dobles}</strong></td>
+        <td data-label="Total Extras">Q${g.extras.toFixed(2)}</td>
+      </tr>`;
+  }).join('');
 }
 
 function renderTablaUsuarios() {
@@ -458,7 +453,7 @@ function renderTablaUsuarios() {
       </td>
       <td>
         <button class="btn btn-clear" onclick="enviarResetPassword('${u.email}')">
-          🔑 Restablecer contraseña
+          Restablecer contraseña
         </button>
       </td>
     </tr>
@@ -470,33 +465,10 @@ async function enviarResetPassword(email) {
   if (!confirm(`¿Enviar correo de restablecimiento de contraseña a ${email}?`)) return;
   try {
     await auth.sendPasswordResetEmail(email);
-    toast(`Correo enviado a ${email} ✓`, 'ok');
+    toast(`Correo enviado a ${email} ✓ (revisa también spam)`, 'ok');
   } catch (e) {
     toast('Error al enviar correo: ' + e.message, 'err');
   }
-}
-
-function renderResumenUsuarios() {
-  const tbody = document.getElementById('tbody-resumen');
-  if (!tbody) return;
-
-  const ahora = fechaLocalHoy().slice(0, 7);
-  const resumen = {};
-  Object.keys(usuariosMap).forEach(uid => { resumen[uid] = { mes: 0, total: 0 }; });
-
-  registros.forEach(r => {
-    if (!resumen[r.uid]) resumen[r.uid] = { mes: 0, total: 0 };
-    resumen[r.uid].total += (r.extras || 0);
-    if (r.fecha.startsWith(ahora)) resumen[r.uid].mes += (r.extras || 0);
-  });
-
-  tbody.innerHTML = Object.entries(resumen).map(([uid, val]) => `
-    <tr>
-      <td>${usuariosMap[uid]?.email || uid}</td>
-      <td>Q${val.mes.toFixed(2)}</td>
-      <td>Q${val.total.toFixed(2)}</td>
-    </tr>
-  `).join('');
 }
 
 // Cambia el rol de un usuario (admin <-> user) directamente desde la app
@@ -544,7 +516,7 @@ async function crearUsuarioAdmin() {
   }
 }
 
-// GENERAR EXPEDIENTE INDIVIDUAL (EXCEL)
+// ============ GENERAR EXPEDIENTE INDIVIDUAL (EXCEL) ============
 function generarExpedienteUsuario() {
   if (!esAdmin) return;
 
@@ -564,7 +536,7 @@ function generarExpedienteUsuario() {
 
   datosUsuario = [...datosUsuario].sort((a, b) => a.fecha.localeCompare(b.fecha));
 
-  // Hoja "Detalle"
+  // ---- Hoja "Detalle" ----
   const detalle = datosUsuario.map(r => ({
     Fecha: r.fecha,
     Horas_Simples: r.horasSimples || 0,
@@ -576,7 +548,7 @@ function generarExpedienteUsuario() {
     Total_Pagar:  +(r.total  || 0).toFixed(2)
   }));
 
-  // Totales para "Resumen" 
+  // ---- Totales para "Resumen" ----
   const sum = campo => datosUsuario.reduce((a, r) => a + (r[campo] || 0), 0);
   const totDS = sum('ds'), totDD = sum('dd'), totNS = sum('ns');
   const totND = sum('nd'), totMS = sum('ms'), totMD = sum('md');
