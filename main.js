@@ -229,15 +229,17 @@ function actualizarStats() {
 
   const delMes   = registros.filter(r => r.fecha.startsWith(mesRef));
   const extMes   = delMes.reduce((a, r) => a + (r.extras || 0), 0);
-  const extAcum  = registros.reduce((a, r) => a + (r.extras || 0), 0);
   const promedio = delMes.length ? extMes / delMes.length : 0;
 
   const [y, mo] = mesRef.split('-');
-  document.getElementById('s-total').textContent     = registros.length;
-  document.getElementById('s-mes').textContent       = `Q${extMes.toFixed(2)}`;
-  document.getElementById('s-mes-label').textContent = `${MESES_NOM[+mo - 1]} ${y}`;
-  document.getElementById('s-prom').textContent      = `Q${promedio.toFixed(2)}`;
-  document.getElementById('s-acum').textContent      = `Q${extAcum.toFixed(2)}`;
+  const etiquetaMes = `${MESES_NOM[+mo - 1]} ${y}`;
+  document.getElementById('s-total').textContent      = delMes.length;
+  document.getElementById('s-mes').textContent        = `Q${extMes.toFixed(2)}`;
+  document.getElementById('s-mes-label').textContent  = etiquetaMes;
+  document.getElementById('s-prom').textContent       = `Q${promedio.toFixed(2)}`;
+  document.getElementById('s-acum').textContent       = `Q${extMes.toFixed(2)}`;
+  const acumLabel = document.getElementById('s-acum-label');
+  if (acumLabel) acumLabel.textContent = etiquetaMes;
 }
 
 async function eliminar(uid, fecha) {
