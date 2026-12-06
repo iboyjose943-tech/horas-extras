@@ -4,7 +4,6 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Horas Extras</title>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="styles.css">
 
@@ -20,17 +19,19 @@
 
   <header>
     <div class="brand">
-      <span class="brand-tag">▸ Tracker Personal</span>
+      <span class="brand-tag">Tracker personal</span>
       <h1>Horas <span>Extras</span></h1>
     </div>
-    <div class="month-selector">
-      <label style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Filtrar mes</label>
-      <select id="filtroMes" onchange="renderTabla(); actualizarStats();">
-        <option value="">Todos</option>
-      </select>
+    <div class="header-actions">
+      <div class="month-selector">
+        <label for="filtroMes">Filtrar mes</label>
+        <select id="filtroMes" onchange="renderTabla(); actualizarStats();">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <span id="admin-badge" class="admin-badge" style="display:none;">Administrador</span>
+      <button class="btn btn-clear" onclick="cerrarSesion()">Cerrar sesión</button>
     </div>
-    <span id="admin-badge" style="display:none; background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:999px; font-size:.7rem; font-weight:700; margin-right:10px;">👑 ADMIN</span>
-    <button class="btn btn-clear" onclick="cerrarSesion()">Cerrar Sesión</button>
   </header>
 
   <div class="stats">
@@ -57,9 +58,9 @@
   </div>
 
   <div class="card" id="panel-admin" style="display:none;">
-    <div class="card-title">🛠️ Panel de Administrador</div>
+    <div class="card-title">Panel de administración</div>
 
-    <h3 style="margin-top:15px;margin-bottom:10px;font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);">Crear nuevo usuario</h3>
+    <h3 class="sub-title">Crear nuevo usuario</h3>
     <div class="form-grid">
       <div class="field">
         <label>Correo electrónico</label>
@@ -77,11 +78,11 @@
         </select>
       </div>
       <div class="field" style="align-self:end;">
-        <button class="btn btn-add" onclick="crearUsuarioAdmin()">Crear Usuario</button>
+        <button class="btn btn-add" onclick="crearUsuarioAdmin()">Crear usuario</button>
       </div>
     </div>
 
-    <h3 style="margin-top:30px;margin-bottom:10px;font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);">Usuarios registrados</h3>
+    <h3 class="sub-title">Usuarios registrados</h3>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Correo</th><th>Rol</th><th></th><th></th></tr></thead>
@@ -89,15 +90,7 @@
       </table>
     </div>
 
-    <h3 style="margin-top:30px;margin-bottom:10px;font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);">Resumen por usuario</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Correo</th><th>Horas extras (mes)</th><th>Horas extras (total)</th></tr></thead>
-        <tbody id="tbody-resumen"></tbody>
-      </table>
-    </div>
-
-    <h3 style="margin-top:30px;margin-bottom:10px;font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);">Generar expediente individual</h3>
+    <h3 class="sub-title">Generar expediente individual</h3>
     <div class="form-grid">
       <div class="field">
         <label>Usuario</label>
@@ -110,14 +103,14 @@
         </select>
       </div>
       <div class="field" style="align-self:end;">
-        <button class="btn btn-excel" onclick="generarExpedienteUsuario()">⬇ Generar Expediente</button>
+        <button class="btn btn-excel" onclick="generarExpedienteUsuario()">Generar expediente</button>
       </div>
     </div>
   </div>
 
   <div class="card">
     <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleAnterior()">
-      <span>🗓️ Agregar Las Horas Extras</span>
+      <span>Agregar horas extras</span>
       <span id="iconoAnterior" style="font-size:1.2rem;">▸</span>
     </div>
     <div id="contenidoAnterior" style="display:none; margin-top:15px;">
@@ -159,7 +152,7 @@
         <div class="field" style="align-self:end; display:flex; gap:10px;">
           <input type="hidden" id="editandoFecha" value="">
           <input type="hidden" id="editandoUid" value="">
-          <button class="btn btn-add" id="btnGuardarAnterior" onclick="agregarRegistroAnterior()">Guardar Registro</button>
+          <button class="btn btn-add" id="btnGuardarAnterior" onclick="agregarRegistroAnterior()">Guardar registro</button>
           <button class="btn btn-clear" id="btnCancelarEdicion" style="display:none;" onclick="cancelarEdicion()">Cancelar</button>
         </div>
       </div>
@@ -167,13 +160,41 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📋 Registros</div>
+    <div class="card-title">Horas por mes</div>
+    <div class="table-wrap">
+      <table class="tabla-cards">
+        <thead>
+          <tr>
+            <th id="th-hm-usuario" style="display:none;">Usuario</th>
+            <th>Mes</th>
+            <th>Días</th>
+            <th>H. Simples</th>
+            <th>H. Dobles</th>
+            <th>Diurnas simples</th>
+            <th>Diurnas dobles</th>
+            <th>Nocturnas simples</th>
+            <th>Nocturnas dobles</th>
+            <th>Mixtas simples</th>
+            <th>Mixtas dobles</th>
+            <th>Total Horas</th>
+            <th>Total Extras</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-horas-mes">
+          <tr><td colspan="12" class="empty">Aún no hay horas registradas.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Registros</div>
     <div class="actions">
       <button class="btn btn-clear" onclick="limpiarFiltro()">Quitar filtro</button>
-      <button class="btn btn-excel" onclick="exportarExcel()">⬇ Exportar Excel</button>
+      <button class="btn btn-excel" onclick="exportarExcel()">Exportar a Excel</button>
     </div>
     <div class="table-wrap">
-      <table>
+      <table class="tabla-cards">
         <thead>
           <tr id="tr-encabezado">
             <th>Fecha</th>
@@ -198,6 +219,16 @@
   </div>
 
 </div>
+
+<footer class="login-footer">
+  <div class="f-brand">Horas <span>Extras</span></div>
+  <div class="f-meta">
+    <span><span class="f-dot"></span> Tracker Personal</span>
+    <span>José Emanuel Iboy Ordoñez</span>
+    <span>v1.0</span>
+  </div>
+  <div class="f-copy">© 2026 — Todos los derechos reservados</div>
+</footer>
 
 <div id="toast"></div>
 
